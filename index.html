@@ -632,5 +632,55 @@
   </div>
 </footer>
 
+<script>
+(function(){
+  var tabs=Array.prototype.slice.call(document.querySelectorAll('.stage-btn'));
+  function show(i){
+    tabs.forEach(function(t,j){
+      t.setAttribute('aria-selected',j===i?'true':'false');
+      document.getElementById(t.getAttribute('aria-controls')).hidden=(j!==i);
+    });
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){show(i);});
+    t.addEventListener('keydown',function(e){
+      var n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:null;
+      if(n===null)return;
+      e.preventDefault();n=(n+tabs.length)%tabs.length;
+      tabs[n].focus();show(n);
+    });
+  });
+})();
+(function(){
+  var form=document.getElementById('lead');
+  if(!form)return;
+  var FREE=['gmail.com','googlemail.com','hotmail.com','hotmail.es','outlook.com','outlook.es','live.com','yahoo.com','yahoo.es','icloud.com','me.com','aol.com','proton.me','protonmail.com','yandex.com','msn.com'];
+  function mark(field,bad,msg){field.classList.toggle('invalid',bad);if(msg){var e=field.querySelector('.err');if(e)e.textContent=msg;}return !bad;}
+  function checkEmail(){
+    var input=document.getElementById('email'),field=input.closest('.field'),v=input.value.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v))return mark(field,true,'Escriba un correo válido.');
+    if(FREE.indexOf(v.split('@')[1])>-1)return mark(field,true,'Necesitamos el correo del dominio de su empresa, no un correo personal.');
+    return mark(field,false);
+  }
+  document.getElementById('email').addEventListener('blur',checkEmail);
+  form.addEventListener('submit',function(e){
+    e.preventDefault();var ok=true;
+    ['empresa','nombre','cargo','tel','proyecto','unidades','etapa','necesidad'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(!mark(el.closest('.field'),el.value.trim()===''))ok=false;
+    });
+    if(!checkEmail())ok=false;
+    var consent=document.getElementById('consent');
+    if(!mark(consent.closest('.field'),!consent.checked))ok=false;
+    if(!ok){var first=form.querySelector('.field.invalid');if(first){first.scrollIntoView({behavior:'smooth',block:'center'});var f=first.querySelector('input,select,textarea');if(f)f.focus({preventScroll:true});}return;}
+    var payload={};new FormData(form).forEach(function(v,k){payload[k]=payload[k]?payload[k]+'; '+v:v;});
+    var q=new URLSearchParams(location.search);
+    ['utm_source','utm_medium','utm_campaign','gclid'].forEach(function(k){if(q.get(k))payload[k]=q.get(k);});
+    console.log('Lead calificado:',payload);
+    form.classList.add('sent');document.getElementById('ok').classList.add('on');
+    form.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+})();
+</script>
 </body>
 </html>
